@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Music Track Intelligence | ETL & EDA Pipeline</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(226, 232, 240, 0.8);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+
+  <!-- TOP NAVIGATION / HEADER -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-50 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+          <i data-lucide="music-2" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+            Music Track Intelligence
+            <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">ETL Pipeline v1.0</span>
+          </h1>
+          <p class="text-xs text-slate-400">iTunes API &bull; Pydantic V2 &bull; pandas &bull; SQLite DB &bull; EDA</p>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="flex items-center space-x-2">
+        <span class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 hidden sm:inline-flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          584 Validated Records
+        </span>
+        <a href="data/music_tracks.csv" download class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition shadow-sm">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+    <!-- KPI STATS CARDS -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+      <!-- Total Tracks -->
+      <div class="glass-card rounded-2xl p-5 shadow-sm hover:shadow-md transition">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Tracks</p>
+            <h3 class="text-3xl font-extrabold text-slate-900 mt-1" id="kpi-tracks">584</h3>
+          </div>
+          <div class="w-12 h-12 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600">
+            <i data-lucide="disc" class="w-6 h-6"></i>
+          </div>
+        </div>
+        <p class="text-xs text-emerald-600 font-medium mt-3 flex items-center gap-1">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> 100% Passed Pydantic Schema
+        </p>
+      </div>
+
+      <!-- Genres Count -->
+      <div class="glass-card rounded-2xl p-5 shadow-sm hover:shadow-md transition">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Genres Harvested</p>
+            <h3 class="text-3xl font-extrabold text-slate-900 mt-1" id="kpi-genres">12</h3>
+          </div>
+          <div class="w-12 h-12 rounded-xl bg-purple-50 flex items-center justify-center text-purple-600">
+            <i data-lucide="layers" class="w-6 h-6"></i>
+          </div>
+        </div>
+        <p class="text-xs text-slate-600 font-medium mt-3">
+          Pop, Rock, Metal, Jazz, Hip-Hop & more
+        </p>
+      </div>
+
+      <!-- Avg Duration -->
+      <div class="glass-card rounded-2xl p-5 shadow-sm hover:shadow-md transition">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Avg Duration</p>
+            <h3 class="text-3xl font-extrabold text-slate-900 mt-1" id="kpi-duration">3.70 <span class="text-lg font-normal text-slate-500">min</span></h3>
+          </div>
+          <div class="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600">
+            <i data-lucide="clock" class="w-6 h-6"></i>
+          </div>
+        </div>
+        <p class="text-xs text-slate-600 font-medium mt-3">
+          Range: 0.98 min to 9.13 min
+        </p>
+      </div>
+
+      <!-- Target Storefront -->
+      <div class="glass-card rounded-2xl p-5 shadow-sm hover:shadow-md transition">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Storage Engine</p>
+            <h3 class="text-2xl font-extrabold text-slate-900 mt-1">SQLite 3</h3>
+          </div>
+          <div class="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600">
+            <i data-lucide="database" class="w-6 h-6"></i>
+          </div>
+        </div>
+        <p class="text-xs text-emerald-600 font-medium mt-3 flex items-center gap-1">
+          <i data-lucide="check" class="w-3.5 h-3.5"></i> Indexed Relational Table
+        </p>
+      </div>
+    </section>
+
+    <!-- NAVIGATION TABS -->
+    <div class="border-b border-slate-200">
+      <nav class="flex space-x-6" aria-label="Tabs">
+        <button onclick="switchTab('analytics')" id="tab-btn-analytics" class="tab-button border-b-2 border-indigo-600 pb-3 text-sm font-semibold text-indigo-600 flex items-center gap-2">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Visual Analytics & Insights
+        </button>
+        <button onclick="switchTab('explorer')" id="tab-btn-explorer" class="tab-button border-b-2 border-transparent pb-3 text-sm font-medium text-slate-500 hover:text-slate-700 flex items-center gap-2">
+          <i data-lucide="table" class="w-4 h-4"></i> Data Explorer (584 Tracks)
+        </button>
+        <button onclick="switchTab('pipeline')" id="tab-btn-pipeline" class="tab-button border-b-2 border-transparent pb-3 text-sm font-medium text-slate-500 hover:text-slate-700 flex items-center gap-2">
+          <i data-lucide="workflow" class="w-4 h-4"></i> Architecture & Code
+        </button>
+        <button onclick="switchTab('report')" id="tab-btn-report" class="tab-button border-b-2 border-transparent pb-3 text-sm font-medium text-slate-500 hover:text-slate-700 flex items-center gap-2">
+          <i data-lucide="file-text" class="w-4 h-4"></i> Submission Report & Checklist
+        </button>
+      </nav>
+    </div>
+
+    <!-- TAB 1: VISUAL ANALYTICS -->
+    <div id="tab-analytics" class="tab-content space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Chart 1: Genre Representation -->
+        <div class="glass-card rounded-2xl p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h4 class="text-base font-bold text-slate-900">Genre Distribution</h4>
+              <p class="text-xs text-slate-500">Volume of harvested tracks across 10 top genres</p>
+            </div>
+            <span class="p-2 rounded-lg bg-indigo-50 text-indigo-600"><i data-lucide="pie-chart" class="w-4 h-4"></i></span>
+          </div>
+          <div class="h-64">
+            <canvas id="genreChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 2: Average Duration by Genre -->
+        <div class="glass-card rounded-2xl p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h4 class="text-base font-bold text-slate-900">Average Duration by Genre (Minutes)</h4>
+              <p class="text-xs text-slate-500">Comparison showing long-form vs radio-friendly styles</p>
+            </div>
+            <span class="p-2 rounded-lg bg-purple-50 text-purple-600"><i data-lucide="clock" class="w-4 h-4"></i></span>
+          </div>
+          <div class="h-64">
+            <canvas id="durationGenreChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Chart 3: Decade Growth & Runtime Trends -->
+        <div class="glass-card rounded-2xl p-6 shadow-sm lg:col-span-2">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h4 class="text-base font-bold text-slate-900">Decade Catalog Growth & Song Duration Evolution</h4>
+              <p class="text-xs text-slate-500">Dual-axis view: Track count vs average runtime from 1960s to 2020s</p>
+            </div>
+            <span class="p-2 rounded-lg bg-blue-50 text-blue-600"><i data-lucide="trending-up" class="w-4 h-4"></i></span>
+          </div>
+          <div class="h-72">
+            <canvas id="decadeChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Insights Summary Card -->
+        <div class="glass-card rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+          <div>
+            <h4 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="lightbulb" class="w-4 h-4 text-amber-500"></i> Core EDA Insights
+            </h4>
+            <div class="mt-4 space-y-3 text-xs text-slate-600 leading-relaxed">
+              <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span class="font-bold text-slate-800">1. Genre Runtimes:</span>
+                Metal (5.56m) and Jazz (4.67m) exhibit the longest average track times. In contrast, Pop (3.48m) and Alternative (3.63m) are engineered for streaming playlist velocity.
+              </div>
+              <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span class="font-bold text-slate-800">2. Runtime Compression:</span>
+                Average song length peaked in the 1970s & 80s (~4.3 min) and contracted to ~3.5 min in modern decades as streaming payouts disincentivize long tracks.
+              </div>
+              <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span class="font-bold text-slate-800">3. Commercial Pricing:</span>
+                Track pricing is non-variable with respect to duration ($r = -0.04$), locked to standard Apple digital pricing tiers ($1.29 / $0.69).
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: DATA EXPLORER -->
+    <div id="tab-explorer" class="tab-content hidden space-y-4">
+      <div class="glass-card rounded-2xl p-6 shadow-sm">
+        <!-- Controls Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+          <div class="flex-1 min-w-[240px] max-w-md relative">
+            <i data-lucide="search" class="w-4 h-4 absolute left-3 top-3 text-slate-400"></i>
+            <input type="text" id="searchInput" placeholder="Search track, artist, album..." class="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+          </div>
+          <div class="flex items-center gap-3">
+            <select id="genreFilter" class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="ALL">All Genres</option>
+            </select>
+            <span class="text-xs text-slate-500 font-medium" id="tableRecordCount">Showing 584 records</span>
+          </div>
+        </div>
+
+        <!-- Table Container -->
+        <div class="overflow-x-auto max-h-[550px] border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-100 text-slate-600 sticky top-0 z-10 border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-4 font-semibold">Track ID</th>
+                <th class="py-3 px-4 font-semibold">Track Name</th>
+                <th class="py-3 px-4 font-semibold">Artist</th>
+                <th class="py-3 px-4 font-semibold">Album</th>
+                <th class="py-3 px-4 font-semibold">Genre</th>
+                <th class="py-3 px-4 font-semibold">Duration</th>
+                <th class="py-3 px-4 font-semibold">Year</th>
+                <th class="py-3 px-4 font-semibold">Price</th>
+              </tr>
+            </thead>
+            <tbody id="tracksTableBody" class="divide-y divide-slate-100 bg-white">
+              <!-- Populated by JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: PIPELINE ARCHITECTURE -->
+    <div id="tab-pipeline" class="tab-content hidden space-y-6">
+      <div class="glass-card rounded-2xl p-6 shadow-sm space-y-6">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">ETL Pipeline Architecture & Engineering Workflow</h3>
+          <p class="text-xs text-slate-500 mt-1">Four-stage automated pipeline guaranteeing schema validity and sub-millisecond retrieval</p>
+        </div>
+
+        <!-- Process Diagram -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="text-xs font-bold text-indigo-600 uppercase tracking-wider">Step 1: Extract</span>
+            <h5 class="text-sm font-bold text-slate-800 mt-1">Apple iTunes API</h5>
+            <p class="text-xs text-slate-600 mt-2">Pulls batch JSON across 12 distinct music genres using <code class="text-indigo-600">requests</code> with retry-safeguards.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="text-xs font-bold text-purple-600 uppercase tracking-wider">Step 2: Validate</span>
+            <h5 class="text-sm font-bold text-slate-800 mt-1">Pydantic V2 Schema</h5>
+            <p class="text-xs text-slate-600 mt-2">Enforces strict type contracts, catches malformed responses, and injects defaults for missing album names and null prices.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="text-xs font-bold text-blue-600 uppercase tracking-wider">Step 3: Transform</span>
+            <h5 class="text-sm font-bold text-slate-800 mt-1">pandas Processing</h5>
+            <p class="text-xs text-slate-600 mt-2">Deduplicates IDs, converts milliseconds to decimal minutes, decomposes dates to year/decade, and filters outliers.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="text-xs font-bold text-emerald-600 uppercase tracking-wider">Step 4: Load</span>
+            <h5 class="text-sm font-bold text-slate-800 mt-1">SQLite & CSV</h5>
+            <p class="text-xs text-slate-600 mt-2">Populates relational table with B-tree indexes on <code class="text-emerald-700">genre</code>, <code class="text-emerald-700">artist_name</code>, and <code class="text-emerald-700">release_year</code>.</p>
+          </div>
+        </div>
+
+        <!-- Pydantic Model Code Snippet -->
+        <div class="bg-slate-900 rounded-xl p-5 text-slate-200 overflow-x-auto text-xs font-mono">
+          <p class="text-slate-400 mb-2 font-sans font-semibold text-xs">// Pydantic V2 Validation Contract (models.py)</p>
+<pre><code>from pydantic import BaseModel, Field, field_validator
+
+class RawTrackModel(BaseModel):
+    trackId: int = Field(..., description="Unique track ID")
+    trackName: str = Field(..., min_length=1)
+    artistName: str = Field(..., min_length=1)
+    collectionName: Optional[str] = Field(default="Single / Unknown Album")
+    primaryGenreName: str = Field(default="Unclassified")
+    trackPrice: Optional[float] = Field(default=0.99)
+    trackTimeMillis: Optional[int] = Field(default=0, ge=0)
+    releaseDate: str = Field(...)
+    
+    @field_validator("trackPrice", mode="before")
+    def validate_price(cls, v):
+        return 0.99 if v is None or v < 0 else float(v)</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: SUBMISSION REPORT & CHECKLIST -->
+    <div id="tab-report" class="tab-content hidden space-y-6">
+      <div class="glass-card rounded-2xl p-6 shadow-sm space-y-6">
+        <div class="border-b border-slate-200 pb-4">
+          <h3 class="text-lg font-bold text-slate-900">Project Description & Milestone Submission (Makeup)</h3>
+          <p class="text-xs text-slate-500 mt-1">Documentation fulfilling all academic requirements for Project 1</p>
+        </div>
+
+        <!-- Checklist -->
+        <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-4 space-y-2">
+          <h5 class="text-xs font-bold text-indigo-900 uppercase tracking-wider">Submission Portal Checklist Verification</h5>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            <span class="flex items-center gap-2 text-emerald-800 font-semibold"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i> Data Source Selected (iTunes API)</span>
+            <span class="flex items-center gap-2 text-emerald-800 font-semibold"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i> Dataset Finalized (584 Tracks)</span>
+            <span class="flex items-center gap-2 text-emerald-800 font-semibold"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i> Loading Destination Finalized (SQLite)</span>
+          </div>
+        </div>
+
+        <div class="space-y-4 text-xs text-slate-700 leading-relaxed">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <h6 class="font-bold text-slate-900 text-sm mb-1">1. The Problem</h6>
+            <p>Digital music catalogs contain massive, heterogeneous streams of track data. Raw external APIs return inconsistent schemas with missing album attributes, null price points, and redundant cross-genre records. Without automated ETL pipelines, analytical efforts regarding catalog evolution, duration distributions, and pricing dynamics suffer from compromised data integrity.</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <h6 class="font-bold text-slate-900 text-sm mb-1">2. Dataset Choice & Justification</h6>
+            <p>The Apple iTunes Search API provides an authentic, high-density music catalog spanning 12 distinct musical genres (Rock, Pop, Hip-Hop, Jazz, Electronic, Classical, Country, R&B, Metal, Reggae, Blues, Indie). It offers continuous variables (duration, price), categorical markers (genre, explicitness), and temporal timestamps (release dates from 1956 to 2026). Its public accessibility ensures zero-key friction and 100% evaluation reproducibility.</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <h6 class="font-bold text-slate-900 text-sm mb-1">3. Loading Destination Justification</h6>
+            <p>SQLite (<code class="text-indigo-600">data/music_tracks.db</code>) was selected as the primary relational destination. It provides strict ACID transactional compliance, zero-configuration local serverless persistence, and native B-tree indexation on high-frequency query fields (<code class="text-indigo-600">genre</code>, <code class="text-indigo-600">artist_name</code>, <code class="text-indigo-600">release_year</code>). A secondary CSV export was loaded for flat-file analytics.</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <h6 class="font-bold text-slate-900 text-sm mb-1">4. Exploratory Data Analysis (EDA) Aim & Objectives</h6>
+            <p>The EDA quantifies: (1) Genre-level runtime variance—confirming Metal (5.56 min) and Jazz (4.67 min) outlast radio Pop (3.48 min); (2) Temporal compression—revealing a secular decline in average song duration from 4.3 min in the 1980s to 3.5 min in the 2020s streaming era; and (3) Digital pricing rigidity ($1.29 standard tier).</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500">
+    Music Track Intelligence ETL + EDA Pipeline &bull; Academic Project Submission &bull; Powered by Python, Pydantic, pandas & SQLite
+  </footer>
+
+  <!-- Embedded Dataset script -->
+  <script src="tracks_data.js"></script>
+
+  <!-- Application Logic -->
+  <script>
+    lucide.createIcons();
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-button').forEach(el => {
+        el.classList.remove('border-indigo-600', 'text-indigo-600');
+        el.classList.add('border-transparent', 'text-slate-500');
+      });
+      document.getElementById('tab-' + tabId).classList.remove('hidden');
+      const activeBtn = document.getElementById('tab-btn-' + tabId);
+      activeBtn.classList.remove('border-transparent', 'text-slate-500');
+      activeBtn.classList.add('border-indigo-600', 'text-indigo-600');
+    }
+
+    // Initialize Dashboard with Tracks Data
+    const rawData = window.TRACKS_DATA || [];
+
+    // Populate Genre Filter
+    const genreFilter = document.getElementById('genreFilter');
+    const genres = Array.from(new Set(rawData.map(t => t.genre))).sort();
+    genres.forEach(g => {
+      const opt = document.createElement('option');
+      opt.value = g;
+      opt.textContent = g;
+      genreFilter.appendChild(opt);
+    });
+
+    // Render Table
+    function renderTable(data) {
+      const tbody = document.getElementById('tracksTableBody');
+      tbody.innerHTML = '';
+      const displayData = data.slice(0, 100); // first 100 for fast UI response
+      displayData.forEach(t => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50 transition border-b border-slate-100';
+        tr.innerHTML = `
+          <td class="py-2.5 px-4 font-mono text-slate-500">${t.track_id}</td>
+          <td class="py-2.5 px-4 font-semibold text-slate-900">${t.track_name}</td>
+          <td class="py-2.5 px-4 text-slate-700">${t.artist_name}</td>
+          <td class="py-2.5 px-4 text-slate-500 truncate max-w-[160px]">${t.album_name}</td>
+          <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-600 border border-indigo-200">${t.genre}</span></td>
+          <td class="py-2.5 px-4 font-mono">${t.duration_min}m</td>
+          <td class="py-2.5 px-4">${t.release_year}</td>
+          <td class="py-2.5 px-4 font-semibold text-emerald-600">$${t.price.toFixed(2)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+      document.getElementById('tableRecordCount').textContent = `Showing ${displayData.length} of ${data.length} records`;
+    }
+
+    renderTable(rawData);
+
+    // Search and Filter Listeners
+    function applyFilter() {
+      const query = document.getElementById('searchInput').value.toLowerCase();
+      const selectedGenre = genreFilter.value;
+      const filtered = rawData.filter(t => {
+        const matchesQuery = t.track_name.toLowerCase().includes(query) ||
+                             t.artist_name.toLowerCase().includes(query) ||
+                             t.album_name.toLowerCase().includes(query);
+        const matchesGenre = selectedGenre === 'ALL' || t.genre === selectedGenre;
+        return matchesQuery && matchesGenre;
+      });
+      renderTable(filtered);
+    }
+
+    document.getElementById('searchInput').addEventListener('input', applyFilter);
+    genreFilter.addEventListener('change', applyFilter);
+
+    // Render Charts
+    // 1. Genre Bar Chart
+    const genreCounts = {};
+    rawData.forEach(t => genreCounts[t.genre] = (genreCounts[t.genre] || 0) + 1);
+    const sortedGenres = Object.entries(genreCounts).sort((a,b) => b[1] - a[1]).slice(0, 10);
+
+    new Chart(document.getElementById('genreChart'), {
+      type: 'bar',
+      data: {
+        labels: sortedGenres.map(x => x[0]),
+        datasets: [{
+          label: 'Tracks Ingested',
+          data: sortedGenres.map(x => x[1]),
+          backgroundColor: '#4f46e5',
+          borderRadius: 6,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true } }
+      }
+    });
+
+    // 2. Average Duration by Genre
+    const genreDurations = {};
+    rawData.forEach(t => {
+      if (!genreDurations[t.genre]) genreDurations[t.genre] = [];
+      genreDurations[t.genre].push(t.duration_min);
+    });
+    const avgDurationByGenre = sortedGenres.map(([g]) => {
+      const arr = genreDurations[g] || [];
+      return (arr.reduce((a,b) => a+b, 0) / arr.length).toFixed(2);
+    });
+
+    new Chart(document.getElementById('durationGenreChart'), {
+      type: 'bar',
+      data: {
+        labels: sortedGenres.map(x => x[0]),
+        datasets: [{
+          label: 'Avg Minutes',
+          data: avgDurationByGenre,
+          backgroundColor: '#9333ea',
+          borderRadius: 6,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true } }
+      }
+    });
+
+    // 3. Decade Chart (Dual Axis)
+    const decadeStats = {};
+    rawData.filter(t => t.release_year >= 1960).forEach(t => {
+      const d = t.release_decade + 's';
+      if (!decadeStats[d]) decadeStats[d] = { count: 0, totalDur: 0 };
+      decadeStats[d].count += 1;
+      decadeStats[d].totalDur += t.duration_min;
+    });
+
+    const decadeLabels = Object.keys(decadeStats).sort();
+    const decadeCounts = decadeLabels.map(d => decadeStats[d].count);
+    const decadeAvgs = decadeLabels.map(d => (decadeStats[d].totalDur / decadeStats[d].count).toFixed(2));
+
+    new Chart(document.getElementById('decadeChart'), {
+      type: 'bar',
+      data: {
+        labels: decadeLabels,
+        datasets: [
+          {
+            type: 'bar',
+            label: 'Track Volume',
+            data: decadeCounts,
+            backgroundColor: 'rgba(30, 41, 59, 0.85)',
+            borderRadius: 6,
+            yAxisID: 'y'
+          },
+          {
+            type: 'line',
+            label: 'Avg Duration (min)',
+            data: decadeAvgs,
+            borderColor: '#ef4444',
+            backgroundColor: '#ef4444',
+            tension: 0.3,
+            borderWidth: 3,
+            yAxisID: 'y1'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: { type: 'linear', position: 'left', beginAtZero: true },
+          y1: { type: 'linear', position: 'right', beginAtZero: false, grid: { drawOnChartArea: false } }
+        }
+      }
+    });
+  </script>
+</body>
+</html>
