@@ -206,3 +206,4 @@ python eda_analysis.py
 ```bash
 code eda_notebook.ipynb
 ```
+Setup on my laptop: Python 3.14, pipeline ran, 565 clean tracks
